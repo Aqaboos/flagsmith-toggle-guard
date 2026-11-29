@@ -36,9 +36,10 @@ def smoke(environment, expected_code):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run-dir", type=Path, default=Path(".local/incident"),
+    parser.add_argument("--run-dir", type=Path, default=Path(os.getenv("TOGGLE_GUARD_RUN_DIR", ".local/incident")),
                         help="Private directory holding a freshly provisioned lab.json.")
-    parser.add_argument("--cli", default="flagsmith", help="Path to Flagsmith CLI v2.0.0.")
+    parser.add_argument("--cli", default=os.getenv("TOGGLE_GUARD_CLI", "flagsmith"),
+                        help="Path to Flagsmith CLI v2.0.0.")
     actions = parser.add_subparsers(dest="action", required=True)
     review = actions.add_parser("review")
     review.add_argument("--incident", required=True)

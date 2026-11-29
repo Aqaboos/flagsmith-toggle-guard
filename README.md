@@ -44,6 +44,17 @@ python demo/rehearse.py apply --approve <operator-supplied-digest>
 
 The wrapper calls the same guard used in the manual walkthrough, reruns checkout, and prints the audit event names. Use `--cli /path/to/flagsmith` and `--run-dir /path/to/fixture-directory` before the subcommand for a different CLI or fixture. Use a fresh fixture directory for each rehearsal.
 
+### Run the local coding-agent demo
+
+The optional reference runner requires OpenCode 1.19.5 on your path and Ollama serving `gemma4:e4b` on its default loopback port. It gives OpenCode the full skill and access to the review command, then waits for the operator. Only after you paste the reviewed digest does the second turn receive permission to run that exact apply command. Press Enter at the approval prompt to end the rehearsal.
+
+```sh
+python demo/provision.py --output .local/agent/lab.json
+python demo/agent.py --run-dir .local/agent --cli /path/to/flagsmith
+```
+
+Add `--wsl` to provisioning on Windows when Docker is in WSL Ubuntu. Keep the fixture directory private. It contains the raw agent events, plan, audit and per-step token counters in `usage-summary.json`. The runner counts both turns. Model generation, tool execution and operator reading time vary by machine and incident.
+
 ## Walk through an incident
 
 Load [the Agent Skill](toggle-guard/SKILL.md) in your coding agent, or use the commands below manually. The failing path is in [the demo checkout](demo/checkout.py). Search for `expedited_checkout` to find the flag and read the status of both checkout paths. The checkout uses Flagsmith's anonymous SDK API and simulates a gateway timeout while the expedited path is enabled.
