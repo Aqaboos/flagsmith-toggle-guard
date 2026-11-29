@@ -28,6 +28,8 @@ python tests/live.py --cli /path/to/flagsmith --lab .local/lab.json
 
 This command exercises the real CLI against the live Docker instance and simulates operator approval for the test. Use a separate fresh fixture before following the manual walkthrough.
 
+The [Live Flagsmith lab workflow](.github/workflows/lab.yml) reruns this scenario on every push and pull request. It verifies six safety checks against a disposable server using a checksum-verified Flagsmith CLI, then removes the lab and its credentials.
+
 ## Rehearse with an agent
 
 From the repository root, provision a lab at `.local/incident/lab.json` using the command above with that output path. Load `toggle-guard/SKILL.md` in your coding agent and ask it to investigate the synthetic checkout timeout. The following wrapper keeps all fixture credentials on the local machine and returns the checkout source trace, observed failure, and exact Flagsmith plan.
