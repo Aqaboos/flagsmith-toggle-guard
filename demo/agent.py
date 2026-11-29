@@ -37,7 +37,8 @@ def configure(run, allowed_command, ollama_port):
                 "temperature": 0, "steps": 4,
                 "prompt": ("You are a coding agent in an isolated Flagsmith lab. Use the supplied "
                            "credential-isolated command. Follow this complete skill. Do not read "
-                           "credentials or edit the project. Be brief and report observed facts.\n\n" + skill),
+                           "credentials or edit the project. Report observed facts in concise plain "
+                           "text, using no Markdown or math markup.\n\n" + skill),
             },
             "title": {"disable": True}, "summary": {"disable": True},
         },
@@ -54,7 +55,7 @@ def display_result(output):
             continue
         data = json.loads(line)
         if data.get("status") == "review_required":
-            print(f"PLAN      {data['incident']}   |   {data['change'] if 'change' in data else 'disable environment default'}")
+            print(f"PLAN      {data['incident']}   |   {data['status']}")
             print(f"Project   {data['project_name']} ({data['project']})")
             print(f"Env       {data['environment']} ({data['environment_id']})")
             print(f"Feature   {data['feature']} ({data['feature_id']})")

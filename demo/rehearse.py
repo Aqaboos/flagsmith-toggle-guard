@@ -57,9 +57,11 @@ def main():
     plan = str(run / "plan.json")
     audit = run / "audit.jsonl"
     if args.action == "review":
-        evidence = invoke(["git", "grep", "-n", "-F", "-e", "FLAG =", "-e", 'if target["enabled"]',
-                           "-e", "gateway timeout", "-e", "order accepted", "--", "demo/checkout.py"])
-        print(evidence, flush=True)
+        source = (ROOT / "demo/checkout.py").read_text(encoding="utf-8")
+        trace = ("FLAG =", 'if target["enabled"]', "gateway timeout", "order accepted")
+        for number, line in enumerate(source.splitlines(), start=1):
+            if any(fragment in line for fragment in trace):
+                print(f"demo/checkout.py:{number}:{line}", flush=True)
         observed = smoke(lab["environment"], 1)
         if observed.get("path") != "expedited" or observed.get("checkout") != "failed":
             raise SystemExit("The expected synthetic incident was not reproduced.")
