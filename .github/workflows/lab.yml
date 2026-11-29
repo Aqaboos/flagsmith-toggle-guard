@@ -1,0 +1,65 @@
+name: Live Flagsmith lab
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-lab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install verified Flagsmith CLI 2.0.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error \
+            https://github.com/Flagsmith/flagsmith-cli/releases/download/v2.0.0/flagsmith_2.0.0_linux_amd64.tar.gz \
+            --output "$RUNNER_TEMP/flagsmith-cli.tar.gz"
+          echo "7f7cf6f67682b369dbb33c6f7a11e5edb558397b26852409c46f931236aed179  $RUNNER_TEMP/flagsmith-cli.tar.gz" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/flagsmith-cli"
+          tar -xzf "$RUNNER_TEMP/flagsmith-cli.tar.gz" -C "$RUNNER_TEMP/flagsmith-cli"
+          chmod +x "$RUNNER_TEMP/flagsmith-cli/flagsmith"
+          echo "$RUNNER_TEMP/flagsmith-cli" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/flagsmith-cli/flagsmith" --version
+
+      - name: Start disposable self-hosted lab
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker compose -f demo/compose.yaml up --detach
+          for attempt in {1..90}; do
+            if curl --fail --silent http://127.0.0.1:18984/health/liveness/ > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose -f demo/compose.yaml ps
+          exit 1
+
+      - name: Exercise safe rollback and negative controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .local
+          python demo/provision.py --output .local/ci-lab.json
+          python tests/live.py --cli "$(command -v flagsmith)" --lab .local/ci-lab.json
+
+      - name: Remove disposable lab and credentials
+        if: always()
+        shell: bash
+        run: |
+          docker compose -f demo/compose.yaml down --volumes --remove-orphans
+          rm -f .local/ci-lab.json
+          rmdir .local 2>/dev/null || true
