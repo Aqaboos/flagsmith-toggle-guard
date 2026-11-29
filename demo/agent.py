@@ -47,6 +47,30 @@ def configure(run, allowed_command, ollama_port):
     return path
 
 
+def display_result(output):
+    for line in output.strip().splitlines():
+        if not line.startswith("{"):
+            print(line)
+            continue
+        data = json.loads(line)
+        if data.get("status") == "review_required":
+            print(f"PLAN      {data['incident']}   |   {data['change'] if 'change' in data else 'disable environment default'}")
+            print(f"Project   {data['project_name']} ({data['project']})")
+            print(f"Env       {data['environment']} ({data['environment_id']})")
+            print(f"Feature   {data['feature']} ({data['feature_id']})")
+            print(f"Default   {str(data['from']).lower()} -> {str(data['to']).lower()}   |   overrides {data['override_count']}")
+            print(f"Digest    {data['approve']}")
+        elif "checkout" in data:
+            print(f"CHECKOUT  {data['checkout']}   |   {data['path']}   |   {data['reason']}")
+        elif data.get("status") == "flag_verified":
+            print(f"FLAG      {data['feature']}   |   verified enabled={str(data['enabled']).lower()}")
+        elif "event" in data:
+            print(f"AUDIT     {data['event']}")
+        else:
+            print(line)
+    sys.stdout.flush()
+
+
 def run_turn(program, env, run, stage, prompt, command, session=None):
     argv = [program, "run", "--pure", "--agent", "incident", "--model", "local-ollama/gemma4-e4b",
             "--format", "json"]
@@ -71,7 +95,8 @@ def run_turn(program, env, run, stage, prompt, command, session=None):
                             or state.get("metadata", {}).get("exit") != 0):
                         raise SystemExit("The agent command did not match or failed. Inspect the private log.")
                     calls.append(actual)
-                    print(f"\n$ {actual}\n{state['output'].strip()}", flush=True)
+                    print(f"\n$ {actual}", flush=True)
+                    display_result(state["output"])
                 elif event["type"] == "text":
                     messages.append(part["text"])
                     print("\nOpenCode\n" + part["text"], flush=True)
