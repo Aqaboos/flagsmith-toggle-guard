@@ -1,0 +1,37 @@
+name: toggle-guard-lab
+x-flagsmith-settings: &flagsmith-settings
+  DATABASE_URL: postgresql://postgres:lab-only@postgres:5432/flagsmith
+  DJANGO_ALLOWED_HOSTS: '127.0.0.1,localhost'
+  DJANGO_SECRET_KEY: toggle-guard-disposable-lab
+  FLAGSMITH_DOMAIN: 127.0.0.1:18984
+  TASK_RUN_METHOD: SYNCHRONOUSLY
+  ENVIRONMENT: production
+services:
+  postgres:
+    image: postgres:15.5-alpine@sha256:934be6ae0a5bce0f607a5edc437e6bd606c074e595c28d4897845d6502823104
+    environment:
+      POSTGRES_DB: flagsmith
+      POSTGRES_PASSWORD: lab-only
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -d flagsmith -U postgres']
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  migrate:
+    image: docker.flagsmith.com/flagsmith/flagsmith@sha256:48905c664152d8ae2c843ec9cee72ff197e7caff6e91b959bb851a235915ea35
+    environment: *flagsmith-settings
+    command: migrate
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+  flagsmith:
+    image: docker.flagsmith.com/flagsmith/flagsmith@sha256:48905c664152d8ae2c843ec9cee72ff197e7caff6e91b959bb851a235915ea35
+    environment: *flagsmith-settings
+    command: serve
+    ports:
+      - '127.0.0.1:18984:8000'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
