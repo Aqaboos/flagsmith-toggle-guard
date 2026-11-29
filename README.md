@@ -28,6 +28,22 @@ python tests/live.py --cli /path/to/flagsmith --lab .local/lab.json
 
 This command exercises the real CLI against the live Docker instance and simulates operator approval for the test. Use a separate fresh fixture before following the manual walkthrough.
 
+## Rehearse with an agent
+
+From the repository root, provision a lab at `.local/incident/lab.json` using the command above with that output path. Load `toggle-guard/SKILL.md` in your coding agent and ask it to investigate the synthetic checkout timeout. The following wrapper keeps all fixture credentials on the local machine and returns the checkout source trace, observed failure, and exact Flagsmith plan.
+
+```sh
+python demo/rehearse.py review --incident INC-DEMO-07
+```
+
+Review the project, environment, feature, proposed direction and approval digest. The agent must stop here for an explicit operator decision. After the operator supplies the approved digest, the agent can run:
+
+```sh
+python demo/rehearse.py apply --approve <operator-supplied-digest>
+```
+
+The wrapper calls the same guard used in the manual walkthrough, reruns checkout, and prints the audit event names. Use `--cli /path/to/flagsmith` and `--run-dir /path/to/fixture-directory` before the subcommand for a different CLI or fixture. Use a fresh fixture directory for each rehearsal.
+
 ## Walk through an incident
 
 Load [the Agent Skill](toggle-guard/SKILL.md) in your coding agent, or use the commands below manually. The failing path is in [the demo checkout](demo/checkout.py). Search for `expedited_checkout` to find the flag and read the status of both checkout paths. The checkout uses Flagsmith's anonymous SDK API and simulates a gateway timeout while the expedited path is enabled.
